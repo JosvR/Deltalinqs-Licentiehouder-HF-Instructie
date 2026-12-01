@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import QRCode from 'qrcode/lib/browser.js';
 import quiz from './quiz.json';
+import previousQuestions from './questions-v1.json';
 
 const lifetime = 6 * 60 * 60 * 1000;
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -8,9 +9,11 @@ const error = (message, status) => json({ error: message }, status);
 const token = (bytes = 24) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)),
   byte => byte.toString(16).padStart(2, '0')).join('');
 
-const publicQuestions = quiz.questions.map(({ id, type, prompt, options }) => ({ id, type, prompt, options }));
+const questionSets = { 1: previousQuestions, 2: quiz.questions };
+const currentQuestionSet = 2;
+const forParticipants = questions => questions.map(({ id, type, prompt, options }) => ({ id, type, prompt, options }));
 const { code, name, summary, photoAlt, sources } = quiz;
-const publicQuiz = { code, name, summary, photoAlt, sources, total: publicQuestions.length };
+const publicQuiz = { code, name, summary, photoAlt, sources, total: quiz.questions.length };
 
 function asAnswers(value, question) {
   if (!Array.isArray(value) || new Set(value).size !== value.length ||
@@ -50,12 +53,12 @@ async function bodyOf(request) {
   }
 }
 
-function trainerView(room, students) {
+function trainerView(room, students, questions) {
   const submitted = students.map(row => ({ alias: row.alias, answers: JSON.parse(row.answers) }));
   return {
     phase: room.phase, focus: room.focus, reveal: Boolean(room.reveal), expires: room.expires,
     learners: submitted.map(student => ({ alias: student.alias, answered: Object.keys(student.answers).length })),
-    questions: quiz.questions.map(question => {
+    questions: questions.map(question => {
       const answers = submitted.map(student => ({
         alias: student.alias, answer: student.answers[question.id] ?? null,
       }));
@@ -85,6 +88,10 @@ export class ClassRoom extends DurableObject {
       id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL UNIQUE,
       alias TEXT NOT NULL, answers TEXT NOT NULL DEFAULT '{}'
     );`);
+    // Sessions started before this release keep their original questions and answer indices.
+    if (!this.sql.exec('PRAGMA table_info(room)').toArray().some(column => column.name === 'question_set')) {
+      this.sql.exec('ALTER TABLE room ADD COLUMN question_set INTEGER NOT NULL DEFAULT 1');
+    }
   }
 
   async alarm() {
@@ -98,12 +105,13 @@ export class ClassRoom extends DurableObject {
       if (room) return error('Sessiecode al in gebruik.', 409);
       const trainer = token();
       const expires = Date.now() + lifetime;
-      this.sql.exec('INSERT INTO room (id, trainer, expires) VALUES (1, ?, ?)', trainer, expires);
+      this.sql.exec('INSERT INTO room (id, trainer, expires, question_set) VALUES (1, ?, ?, ?)', trainer, expires, currentQuestionSet);
       await this.ctx.storage.setAlarm(expires);
       return json({ trainer, expires }, 201);
     }
 
     if (!room || room.expires <= Date.now()) return error('Deze sessie is gesloten, verlopen of bestaat niet.', 404);
+    const questions = questionSets[room.question_set];
     if (action === 'join') {
       if (room.phase !== 'play') return error('De nabespreking loopt. Gebruik je bestaande deelname of wacht op de trainer.', 409);
       if (typeof input?.token !== 'string' || !/^[a-f0-9]{48}$/.test(input.token)) return error('Ongeldige deelnamecode.', 400);
@@ -127,11 +135,11 @@ export class ClassRoom extends DurableObject {
       if (action === 'review') {
         const { phase, focus, reveal } = input ?? {};
         if (!['play','review'].includes(phase) || !Number.isInteger(focus) ||
-            focus < 1 || focus > publicQuestions.length || typeof reveal !== 'boolean') return error('Ongeldige weergave.', 400);
+            focus < 1 || focus > questions.length || typeof reveal !== 'boolean') return error('Ongeldige weergave.', 400);
         this.sql.exec('UPDATE room SET phase=?, focus=?, reveal=? WHERE id=1', phase, focus, Number(phase === 'review' && reveal));
         return json({ updated: true });
       }
-      return json(trainerView(room, this.sql.exec('SELECT alias, answers FROM learners ORDER BY id').toArray()));
+      return json(trainerView(room, this.sql.exec('SELECT alias, answers FROM learners ORDER BY id').toArray(), questions));
     }
 
     const student = typeof auth === 'string'
@@ -140,7 +148,7 @@ export class ClassRoom extends DurableObject {
     if (!student) return error('Meld je eerst aan voor deze sessie.', 403);
     const answers = JSON.parse(student.answers);
     if (action === 'answer') {
-      const question = quiz.questions.find(q => q.id === input?.id);
+      const question = questions.find(q => q.id === input?.id);
       const answer = question && asAnswers(input.answer, question);
       if (!answer) return error('Maak de gevraagde keuze voordat je verdergaat.', 400);
       if (JSON.stringify(answers[question.id]) === JSON.stringify(answer)) return json({ saved: true });
@@ -153,10 +161,10 @@ export class ClassRoom extends DurableObject {
     }
 
     if (action !== 'state') return error('Onbekende actie.', 404);
-    const question = quiz.questions[room.focus - 1];
+    const question = questions[room.focus - 1];
     return json({
       phase: room.phase, focus: room.focus, alias: student.alias, answers,
-      questions: publicQuestions,
+      questions: forParticipants(questions),
       ...(room.phase === 'review' && room.reveal ? { correct: question.correct, feedback: question.feedback } : {}),
     });
   }
