@@ -27,12 +27,12 @@
       "prompt": "Welke eigenschappen en gevaren horen bij HF? Vink alle juiste uitspraken aan.",
       "options": [
         "De stof zelf is brandbaar.",
-        "Het gas of de damp kan met lucht een explosief mengsel vormen.",
-        "De stof heeft een geur die mensen soms kunnen waarnemen.",
-        "De stof kan door inademing in je lichaam komen.",
-        "De stof kan bij huidcontact in relevante mate via de huid in je lichaam komen.",
-        "De stof kan diepe chemische brandwonden veroorzaken waarbij de pijn pas uren later begint.",
-        "De stof bindt aan hemoglobine en belemmert zo het zuurstoftransport in het bloed."
+        "Kan met lucht een explosief mengsel vormen.",
+        "Je kunt de stof soms ruiken.",
+        "Kan door inademing in je lichaam komen.",
+        "Kan in gevaarlijke hoeveelheden via de huid worden opgenomen.",
+        "Kan diepe brandwonden veroorzaken waarbij de pijn pas uren later begint.",
+        "Bindt aan hemoglobine, waardoor het bloed minder zuurstof naar de organen kan vervoeren."
       ],
       "correct": [
         2,
@@ -49,9 +49,9 @@
       "prompt": "Een collega krijgt mogelijk HF in het oog. Welke twee acties passen?",
       "options": [
         "Direct met veel schoon water spoelen.",
-        "Calciumgluconaatgel in het oog aanbrengen.",
-        "Direct medische hulp laten inschakelen en HF melden.",
-        "Wachten tot de pijn aangeeft welk oog is geraakt."
+        "Calciumgluconaatgel aanbrengen in het oog zoals je dat bij HF-contact met de huid zou doen.",
+        "Onmiddellijk medische hulp inschakelen.",
+        "Wachten met spoelen totdat de medische dienst instructies heeft gegeven."
       ],
       "correct": [
         0,
@@ -65,9 +65,9 @@
       "type": "single",
       "prompt": "Een mogelijke HF-spat op je huid doet nog geen pijn. Wat doe je?",
       "options": [
-        "Je wacht even om te zien of er een rode plek komt.",
-        "Je spoelt onmiddellijk met veel water en laat hulp inschakelen.",
-        "Je gaat door met werken zolang je niets voelt."
+        "Je controleert eerst met een collega of er roodheid ontstaat op de plek waar de spat terechtkwam.",
+        "Je spoelt direct met veel water en laat hulp inschakelen.",
+        "Je werkt verder als de huid niet prikt of brandt."
       ],
       "correct": [
         1
@@ -80,9 +80,9 @@
       "type": "order",
       "prompt": "Een collega heeft HF op de huid. Iemand anders alarmeert al. Zet de handelingen bij de nooddouche in volgorde.",
       "options": [
-        "Tijdens het spoelen besmette kleding verwijderen.",
-        "Onmiddellijk met veel schoon water beginnen te spoelen.",
-        "Na de huidspoeling calciumgluconaatgel toepassen volgens het HF-protocol."
+        "Verwijder tijdens het spoelen de besmette kleding.",
+        "Begin direct met veel schoon water te spoelen.",
+        "Pas na het spoelen de huidgel toe volgens het HF-protocol."
       ],
       "correct": [
         1,
@@ -95,11 +95,11 @@
     },
     {
       "type": "single",
-      "prompt": "Wat controleer je vóór je in een HF-zone gaat werken?",
+      "prompt": "Wat controleer je vóór je in een HF-zone werkt, voor bescherming én directe eerste hulp bij een spat?",
       "options": [
-        "Waar de nooddouche en oogspoeling zijn en welke bescherming voor de taak is voorgeschreven.",
-        "Alleen of de omkleedruimte open is.",
-        "Alleen of je HF kunt ruiken."
+        "Waar de nooddouche en oogspoeling zijn en welke bescherming voor jouw taak is voorgeschreven.",
+        "Waar je het gereedschap kunt reinigen en welke beschermende kleding je daarbij draagt.",
+        "Waar je na een alarm moet verzamelen en hoe je de controlekamer bereikt."
       ],
       "correct": [
         0
@@ -112,9 +112,9 @@
       "type": "single",
       "prompt": "Waarom kan een HF-blootstelling ook zonder grote zichtbare brandwond gevaarlijk zijn?",
       "options": [
-        "Omdat HF alleen de oppervlakte van de huid kan verkleuren.",
-        "Omdat opgenomen fluoride onder meer het calciumgehalte in het bloed kan verlagen en het hartritme kan verstoren.",
-        "Omdat HF alleen bij een al beschadigde huid in het lichaam kan komen."
+        "HF kan diep doordringen, maar veroorzaakt alleen plaatselijke schade op de plek waar de vloeistof de huid heeft geraakt.",
+        "Opgenomen fluoride kan het calciumgehalte verlagen en het hartritme verstoren.",
+        "Via intacte huid komt geen fluoride binnen. Ernstig risico ontstaat pas bij een beschadigde huid."
       ],
       "correct": [
         1
@@ -127,8 +127,8 @@
       "type": "single",
       "prompt": "Wat doe je bij een vermoeden van inademing van HF-damp?",
       "options": [
-        "Je wacht in de zone tot je moet hoesten.",
-        "Je gebruikt huidgel op de borst en werkt verder.",
+        "Je verlaat de zone en laat medische hulp inschakelen zodra hoesten of benauwdheid is begonnen.",
+        "Je meldt de mogelijke blootstelling, maar blijft op je plek om de hulpverleners op te wachten.",
         "Je gaat direct naar veilige lucht en laat medische hulp inschakelen."
       ],
       "correct": [
@@ -142,9 +142,9 @@
       "type": "single",
       "prompt": "Bij het werk staat NABIC voor het reinigen van gereedschap. Waarom gebruik je dit niet op een vermoedelijke HF-spat op de huid?",
       "options": [
-        "Voor huidcontact geldt het HF-EHBO-protocol: direct spoelen met veel water, medische hulp en daarna de voorgeschreven huidgel.",
-        "Omdat NABIC alleen vóór aanvang op de huid gebruikt mag worden.",
-        "Omdat afvegen met een droge doek altijd voldoende is als er nog geen pijn is."
+        "Voor huidcontact geldt het HF-protocol: direct met water spoelen, medische hulp inschakelen en daarna de voorgeschreven huidgel toepassen.",
+        "NABIC kan op de huid worden gebruikt als de concentratie gelijk is aan die in het bad voor gereedschap.",
+        "Een droge doek is voldoende zolang de plek niet rood is en er geen pijn of branderig gevoel is."
       ],
       "correct": [
         0
