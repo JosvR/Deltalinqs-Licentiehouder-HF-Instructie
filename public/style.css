@@ -60,7 +60,6 @@ footer summary { cursor: pointer; }
 .quiet { color: var(--muted); font-size: .92rem; }
 label { display: block; font-weight: 720; margin-bottom: 5px; }
 input, select { max-width: 100%; border: 1px solid #899ab0; border-radius: 8px; padding: 8px 11px; background: white; color: var(--ink); }
-input[type=password] { display: block; width: min(100%, 360px); margin-bottom: 10px; }
 #room-code { width: 12ch; text-transform: uppercase; }
 .inline, .toolbar, .join-actions, .question-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 button, .button {

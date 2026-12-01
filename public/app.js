@@ -92,16 +92,14 @@ function trainerStart(message = '') {
     `Start de voorkennischeck voor ${esc(quiz.name.toLowerCase())} en toon de QR-code aan de groep.`, '') +
     `<section class="panel entry"><h2>Nieuwe groepssessie</h2>
       <p>Deelnemers krijgen een nummer. Antwoorden worden per sessie opgeslagen en verdwijnen bij afsluiten of na zes uur.</p>
-      <form id="trainer-form"><label for="trainer-code">Trainercode</label><input id="trainer-code" type="password" minlength="12" maxlength="200" required autocomplete="current-password">
-      <button class="primary">Start groepssessie</button></form>${live}${homeLink}</section>`;
+      <div class="inline"><button id="start-session" class="primary">Start groepssessie</button>${homeLink}</div>${live}</section>`;
   if (message) notice(message);
-  listen('#trainer-form', 'submit', async event => {
-    event.preventDefault();
-    const button = event.currentTarget.querySelector('button');
+  listen('#start-session', 'click', async event => {
+    const button = event.currentTarget;
     button.disabled = true;
     notice('Sessie starten…');
     try {
-      trainer = await request('/api/room', { method: 'POST', body: { code: document.querySelector('#trainer-code').value } });
+      trainer = await request('/api/room', { method: 'POST' });
       writeLocal(trainerStorage(), trainer);
       await trainerRoom();
     } catch (reason) { notice(reason.message, true); button.disabled = false; }

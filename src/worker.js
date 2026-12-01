@@ -25,14 +25,6 @@ function isCorrect(answer, question) {
   return JSON.stringify(answer) === JSON.stringify(asAnswers(question.correct, question));
 }
 
-async function secretMatches(value, secret) {
-  if (typeof value !== 'string' || value.length > 200) return false;
-  const encoder = new TextEncoder();
-  const hash = async input => new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(input)));
-  const [submitted, expected] = await Promise.all([hash(value), hash(secret)]);
-  return submitted.reduce((result, byte, index) => result | (byte ^ expected[index]), 0) === 0;
-}
-
 async function bodyOf(request) {
   if (!request.headers.get('content-type')?.startsWith('application/json')) return null;
   const reader = request.body?.getReader();
@@ -186,9 +178,6 @@ export default {
     try {
       if (pathname === '/api/quiz' && request.method === 'GET') return json(publicQuiz);
       if (pathname === '/api/room' && request.method === 'POST') {
-        const input = await bodyOf(request);
-        if (!env.TRAINER_CODE || env.TRAINER_CODE.length < 12) return error('Stel eerst TRAINER_CODE in Cloudflare in (minimaal 12 tekens).', 503);
-        if (!await secretMatches(input?.code, env.TRAINER_CODE)) return error('De trainercode klopt niet.', 403);
         for (let attempt = 0; attempt < 3; attempt++) {
           const room = token(4).toUpperCase();
           const result = await sendRoom(env, room, 'create');
