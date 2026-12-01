@@ -197,32 +197,91 @@ const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const choiceText = indices => indices.map(index => letters[index]).join(' · ');
 const typeLabel = type => ({ single: 'Kies één antwoord', multi: 'Meerdere antwoorden mogelijk', order: 'Tik de stappen in de juiste volgorde' })[type];
 
+function questionOverview(data, selected, reviewing) {
+  return `<div class="table-wrap" tabindex="0" role="region" aria-label="Overzicht van alle vragen">
+    <table class="question-overview">
+      <thead><tr>${reviewing ? '' : '<th scope="col">Selectie</th>'}<th scope="col">Vraag</th>
+        <th scope="col">Beantwoord</th><th scope="col">Antwoordverdeling</th></tr></thead>
+      <tbody>${data.questions.map(q => {
+        const checked = selected.includes(q.id);
+        const active = q.id === chosenQuestion;
+        const highlights = q.type === 'order' ? q.correct?.slice(0, 1) : q.correct;
+        return `<tr class="${active ? 'active-question' : ''}">
+          ${reviewing ? '' : `<td><input id="select-q-${q.id}" type="checkbox" data-select-question="${q.id}"
+            aria-label="Vraag ${q.id} selecteren voor nabespreking" ${checked ? 'checked' : ''}></td>`}
+          <th scope="row"><button id="open-q-${q.id}" type="button" class="question-link" data-open-question="${q.id}"
+            ${active ? 'aria-current="true"' : ''} ${reviewing && !checked && !active ? 'disabled' : ''}>${q.id}. ${esc(q.prompt)}</button>
+            <small class="quiet">${esc(q.level)}</small></th>
+          <td class="answered-count">${q.answered} / ${data.learners.length}</td>
+          <td><div class="answer-counts">${q.counts.map((count, i) =>
+            `<span class="answer-count ${highlights?.includes(i) ? 'correct' : ''}" aria-label="Optie ${letters[i]}, ${count} keer gekozen">${letters[i]} <b>${count}</b></span>`).join('')}</div>
+            ${q.type === 'order' ? '<small class="quiet">Eerst gekozen stap</small>' : ''}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>`;
+}
+
+function learnerOverview(data) {
+  if (!data.learners.length) return '<p class="quiet">Er hebben nog geen deelnemers meegedaan.</p>';
+  return `<p class="quiet">Bij meerdere keuzes staan de letters naast elkaar. Een pijl geeft de gekozen volgorde aan.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Voortgang en antwoorden per deelnemer">
+    <table class="learner-overview"><thead><tr><th scope="col">Deelnemer</th><th scope="col">Voortgang</th>
+      ${data.questions.map(q => `<th scope="col" title="${esc(q.prompt)}">V${q.id}</th>`).join('')}</tr></thead>
+      <tbody>${data.learners.map((person, i) => `<tr><th scope="row">${esc(person.alias)}</th><td>${person.answered} / ${quiz.total}</td>
+        ${data.questions.map(q => {
+          const answer = q.answers[i]?.answer;
+          if (!answer) return '<td>–</td>';
+          return `<td>${answer.map(index => letters[index]).join(q.type === 'order' ? ' → ' : ' · ')}</td>`;
+        }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
 function paintResults(data) {
   const area = document.querySelector('#results');
   if (!area) return;
   const previous = area.querySelector('#learner-details')?.open;
   const focused = document.activeElement?.id;
-  const question = data.questions[chosenQuestion - 1];
+  const reviewing = data.phase === 'review';
+  const allQuestions = data.questions.map(q => q.id);
+  const selected = allQuestions.filter(id => !trainer.selection || trainer.selection.includes(id));
+  const reviewOrder = reviewing && !selected.includes(data.focus)
+    ? allQuestions.filter(id => selected.includes(id) || id === data.focus)
+    : selected;
+  const currentIndex = reviewOrder.indexOf(data.focus);
+  const question = data.questions.find(q => q.id === chosenQuestion) ?? data.questions[0];
   const highlights = question.type === 'order' ? question.correct?.slice(0, 1) : question.correct;
   const finished = data.learners.filter(person => person.answered === quiz.total).length;
-  area.innerHTML = `<div class="numbers"><p><strong>${data.learners.length}</strong> aangemeld</p><p><strong>${finished}</strong> klaar</p>
-  <p><strong>${data.learners.length - finished}</strong> bezig</p></div>
-  <div class="toolbar"><label for="question-select">Vraag bekijken</label><select id="question-select">${data.questions.map(q =>
-    `<option value="${q.id}" ${q.id === chosenQuestion ? 'selected' : ''}>Vraag ${q.id} · ${q.level}</option>`).join('')}</select>
-    ${data.phase === 'play'
-      ? '<button id="start-review" class="secondary">Start nabespreking</button>'
-      : `<button id="reveal" class="primary">${data.reveal ? 'Verberg antwoord' : 'Toon goed antwoord'}</button><button id="resume" class="secondary">Verder oefenen</button>`}
-  </div>
-  <p class="quiet">${data.phase === 'review' ? 'Nabespreking actief. De telefoons volgen deze vraag.' : 'Deelnemers werken op eigen tempo. De juiste antwoorden zijn verborgen.'}</p>
-  <h3>${esc(question.prompt)}</h3><p class="quiet">${question.answered} antwoord(en)${question.type === 'order' ? ' · Verdeling van de eerste stap' : ''}${question.correctCount === undefined ? '' : ` · ${question.correctCount} goed`}</p>
+  area.innerHTML = `<div class="numbers"><p><strong>${data.learners.length}</strong> aangemeld</p>
+  <p><strong>${finished}</strong> klaar</p><p><strong>${data.learners.length - finished}</strong> bezig</p></div>
+  <h3>Alle vragen</h3>
+  <p class="quiet">${reviewing ? 'Nabespreking actief. De telefoons volgen deze vraag.' : 'Deelnemers werken op eigen tempo. Juiste antwoorden en scores zijn verborgen.'}</p>
+  ${questionOverview(data, reviewing ? reviewOrder : selected, reviewing)}
+  ${reviewing ? `<div class="toolbar review-toolbar">
+    <button id="previous-review" class="secondary" ${currentIndex <= 0 ? 'disabled' : ''}>Vorige vraag</button>
+    <span class="quiet">Vraag ${currentIndex + 1} van ${reviewOrder.length} geselecteerd</span>
+    <button id="next-review" class="secondary" ${currentIndex >= reviewOrder.length - 1 ? 'disabled' : ''}>Volgende vraag</button>
+    <button id="reveal" class="primary">${data.reveal ? 'Verberg antwoord' : 'Toon goed antwoord'}</button>
+    <button id="resume" class="secondary">Verder oefenen</button>
+  </div>` : `<div class="toolbar review-toolbar">
+    <button id="start-review" class="primary" ${selected.length ? '' : 'disabled'}>Start nabespreking (${selected.length})</button>
+    <button id="toggle-selection" class="secondary">${selected.length ? 'Selectie wissen' : 'Selecteer alle vragen'}</button>
+  </div>`}
+  <details id="learner-details" ${previous ? 'open' : ''}><summary>Voortgang en antwoorden per deelnemer</summary>
+  ${learnerOverview(data)}</details>
+  <section class="question-detail" aria-labelledby="shown-question">
+  <h3 id="shown-question">Vraag ${question.id}. ${esc(question.prompt)}</h3>
+  <p class="quiet">${question.answered} / ${data.learners.length} beantwoord${question.type === 'order' ? ' · Verdeling van de eerste stap' : ''}${question.correctCount === undefined || !question.answered ? '' : ` · ${Math.round(question.correctCount / question.answered * 100)}% goed (${question.correctCount} / ${question.answered})`}</p>
   <ul class="distribution">${question.options.map((option, i) => `<li class="${highlights?.includes(i) ? 'correct' : ''}"><span class="letter">${letters[i]}</span>
   <span>${esc(option)}</span><strong aria-label="${question.counts[i]} keer gekozen">${question.counts[i]}</strong></li>`).join('')}</ul>
   ${question.feedback ? `<div class="feedback"><strong>Goed antwoord: ${choiceText(question.correct)}</strong><p>${esc(question.feedback)}</p></div>` : ''}
-  <details id="learner-details" ${previous ? 'open' : ''}><summary>Antwoorden per deelnemer</summary>
-  ${data.learners.length ? `<div class="table-wrap"><table><thead><tr><th>Deelnemer</th><th>Voortgang</th><th>Keuze bij deze vraag</th></tr></thead><tbody>${data.learners.map((person, i) =>
-    `<tr><td>${esc(person.alias)}</td><td>${person.answered}/${quiz.total}</td><td>${question.answers[i].answer ? choiceText(question.answers[i].answer) : '–'}</td></tr>`).join('')}</tbody></table></div>`
-    : '<p class="quiet">Er hebben nog geen deelnemers meegedaan.</p>'}</details>`;
-  if (focused && ['question-select','reveal','resume','start-review'].includes(focused)) document.getElementById(focused)?.focus();
+  </section>`;
+  if (focused && area.contains(document.getElementById(focused))) document.getElementById(focused).focus({ preventScroll: true });
+
+  function select(ids) {
+    trainer.selection = ids;
+    writeLocal(trainerStorage(), trainer);
+    paintResults(data);
+  }
+
   async function review(phase, focus, reveal = false) {
     if (busy) return;
     busy = true;
@@ -232,14 +291,31 @@ function paintResults(data) {
     } catch (reason) { notice(reason.message, true); }
     finally { busy = false; }
   }
-  listen('#question-select', 'change', event => {
-    chosenQuestion = Number(event.currentTarget.value);
-    if (data.phase === 'review') void review('review', chosenQuestion);
-    else paintResults(data);
-  });
-  listen('#start-review', 'click', () => review('review', chosenQuestion));
-  listen('#reveal', 'click', () => review('review', chosenQuestion, !data.reveal));
-  listen('#resume', 'click', () => review('play', chosenQuestion));
+
+  for (const input of area.querySelectorAll('[data-select-question]')) {
+    input.addEventListener('change', () => {
+      const id = Number(input.dataset.selectQuestion);
+      select(input.checked ? [...selected, id] : selected.filter(item => item !== id));
+    });
+  }
+  for (const button of area.querySelectorAll('[data-open-question]')) {
+    button.addEventListener('click', () => {
+      const id = Number(button.dataset.openQuestion);
+      if (reviewing) {
+        if (id !== data.focus) void review('review', id);
+      } else {
+        chosenQuestion = id;
+        paintResults(data);
+        document.getElementById('shown-question')?.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+  listen('#toggle-selection', 'click', () => select(selected.length ? [] : allQuestions));
+  listen('#start-review', 'click', () => review('review', selected[0]));
+  listen('#previous-review', 'click', () => review('review', reviewOrder[currentIndex - 1]));
+  listen('#next-review', 'click', () => review('review', reviewOrder[currentIndex + 1]));
+  listen('#reveal', 'click', () => review('review', data.focus, !data.reveal));
+  listen('#resume', 'click', () => review('play', data.focus));
 }
 
 function joinView(message = '') {

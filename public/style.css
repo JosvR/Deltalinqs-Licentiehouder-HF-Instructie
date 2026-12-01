@@ -119,3 +119,17 @@ progress { accent-color: var(--dts-cyan); width: 100%; height: 12px; }
   .option { grid-template-columns: auto minmax(0, 1fr); }
   .pill { grid-column: 2; }
 }
+
+.question-overview { min-width: 485px; }
+.answered-count, .learner-overview td, .learner-overview th { white-space: nowrap; }
+.question-overview th, .question-overview td { vertical-align: middle; }
+.question-overview small { display: block; font-size: .75rem; font-weight: 500; }
+.question-overview input[type="checkbox"] { min-height: 0; width: 20px; height: 20px; accent-color: var(--dts-blue); }
+.question-overview .active-question { background: var(--pale); }
+.question-link { justify-content: flex-start; text-align: left; min-height: 0; padding: 3px 0; border: 0; color: var(--dts-blue); background: transparent; font-size: .91rem; }
+.question-link:not(:disabled):hover { text-decoration: underline; }
+.answer-counts { display: flex; flex-wrap: wrap; gap: 4px; }
+.answer-count { padding: 2px 6px; border-radius: 4px; background: var(--wash); font-size: .8rem; white-space: nowrap; }
+.answer-count.correct { background: #e1f4e9; color: var(--green); }
+.review-toolbar { margin: 14px 0; }
+.question-detail { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
