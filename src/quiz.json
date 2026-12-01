@@ -1,0 +1,150 @@
+{
+  "code": "HF",
+  "name": "Waterstoffluoride",
+  "summary": "Van contactrisico tot directe eerste hulp",
+  "photoAlt": "Industriële incidentbestrijding bij een procesinstallatie",
+  "sources": [
+    [
+      "ILO/WHO · ICSC 0283",
+      "https://www.inchem.org/documents/icsc/icsc/eics0283.htm"
+    ],
+    [
+      "CDC · Waterstoffluoride",
+      "https://www.cdc.gov/chemical-emergencies/chemical-fact-sheets/hydrogen-fluoride.html"
+    ],
+    [
+      "Farmacotherapeutisch Kompas · Huidgel",
+      "https://www.farmacotherapeutischkompas.nl/bladeren/preparaatteksten/c/calciumgluconaat__cutaan_"
+    ],
+    [
+      "NIOSH · Oogspoeling",
+      "https://www.cdc.gov/niosh/ershdb/emergencyresponsecard_29750030.html"
+    ]
+  ],
+  "questions": [
+    {
+      "type": "single",
+      "prompt": "Een mogelijke HF-spat op je huid doet nog geen pijn. Wat doe je?",
+      "options": [
+        "Je wacht even om te zien of er een rode plek komt.",
+        "Je spoelt onmiddellijk met veel water en laat hulp inschakelen.",
+        "Je gaat door met werken zolang je niets voelt."
+      ],
+      "correct": [
+        1
+      ],
+      "feedback": "De pijn en zichtbare schade kunnen vertraagd optreden. Begin direct met spoelen en laat medische hulp inschakelen.",
+      "id": 1,
+      "level": "Basis"
+    },
+    {
+      "type": "multi",
+      "prompt": "Een collega krijgt mogelijk HF in het oog. Welke twee acties passen?",
+      "options": [
+        "Direct met veel schoon water spoelen.",
+        "Calciumgluconaatgel in het oog aanbrengen.",
+        "Direct medische hulp laten inschakelen en HF melden.",
+        "Wachten tot de pijn aangeeft welk oog is geraakt."
+      ],
+      "correct": [
+        0,
+        2
+      ],
+      "feedback": "Begin meteen met oogspoeling. Laat medische hulp inschakelen en spoel tot hulp het overneemt. Gebruik geen calciumgluconaatgel in de ogen.",
+      "id": 2,
+      "level": "Verdieping"
+    },
+    {
+      "type": "single",
+      "prompt": "Welke schade kan HF op de huid veroorzaken?",
+      "options": [
+        "Alleen tijdelijke jeuk.",
+        "Uitsluitend oppervlakkige irritatie.",
+        "Diepe brandwonden, soms met vertraagde pijn."
+      ],
+      "correct": [
+        2
+      ],
+      "feedback": "HF kan diep in het weefsel doordringen. Ook bij weinig pijn moet je een vermoedelijke blootstelling direct behandelen als spoed.",
+      "id": 3,
+      "level": "Basis"
+    },
+    {
+      "type": "order",
+      "prompt": "Een collega heeft HF op de huid. Iemand anders alarmeert al. Zet de handelingen bij de nooddouche in volgorde.",
+      "options": [
+        "Tijdens het spoelen besmette kleding verwijderen.",
+        "Onmiddellijk met veel schoon water beginnen te spoelen.",
+        "Na de huidspoeling calciumgluconaatgel toepassen volgens het HF-protocol."
+      ],
+      "correct": [
+        1,
+        0,
+        2
+      ],
+      "feedback": "Begin meteen te spoelen. Verwijder besmette kleding tijdens het spoelen en gebruik daarna de huidgel volgens het lokale HF-protocol.",
+      "id": 4,
+      "level": "Verdieping"
+    },
+    {
+      "type": "single",
+      "prompt": "Wat controleer je vóór je in een HF-zone gaat werken?",
+      "options": [
+        "Waar de nooddouche en oogspoeling zijn en welke bescherming voor de taak is voorgeschreven.",
+        "Alleen of de omkleedruimte open is.",
+        "Alleen of je HF kunt ruiken."
+      ],
+      "correct": [
+        0
+      ],
+      "feedback": "Ken de plaats van nooddouche, oogspoeling en de HF-EHBO-set. Volg de voorschriften uit de werkvergunning.",
+      "id": 5,
+      "level": "Basis"
+    },
+    {
+      "type": "single",
+      "prompt": "Waarom kan een HF-blootstelling ook zonder grote zichtbare brandwond gevaarlijk zijn?",
+      "options": [
+        "Omdat HF alleen de oppervlakte van de huid kan verkleuren.",
+        "Omdat opgenomen fluoride onder meer het calciumgehalte in het bloed kan verlagen en het hartritme kan verstoren.",
+        "Omdat HF alleen bij een al beschadigde huid in het lichaam kan komen."
+      ],
+      "correct": [
+        1
+      ],
+      "feedback": "Fluoride kan de mineralenbalans verstoren. Dat kan onder meer leiden tot gevaarlijke hartritmestoornissen. Bij vermoeden van blootstelling is directe medische beoordeling nodig.",
+      "id": 6,
+      "level": "Verdieping"
+    },
+    {
+      "type": "single",
+      "prompt": "Wat doe je bij een vermoeden van inademing van HF-damp?",
+      "options": [
+        "Je wacht in de zone tot je moet hoesten.",
+        "Je gebruikt huidgel op de borst en werkt verder.",
+        "Je gaat direct naar veilige lucht en laat medische hulp inschakelen."
+      ],
+      "correct": [
+        2
+      ],
+      "feedback": "Inademing kan de luchtwegen en longen beschadigen. Klachten kunnen vertraagd optreden.",
+      "id": 7,
+      "level": "Basis"
+    },
+    {
+      "type": "single",
+      "prompt": "Bij het werk staat NABIC voor het reinigen van gereedschap. Waarom gebruik je dit niet op een vermoedelijke HF-spat op de huid?",
+      "options": [
+        "Voor huidcontact geldt het HF-EHBO-protocol: direct spoelen met veel water, medische hulp en daarna de voorgeschreven huidgel.",
+        "Omdat NABIC alleen vóór aanvang op de huid gebruikt mag worden.",
+        "Omdat afvegen met een droge doek altijd voldoende is als er nog geen pijn is."
+      ],
+      "correct": [
+        0
+      ],
+      "feedback": "De materiaalprocedure is bedoeld voor gereedschap. Pas bij huidcontact het HF-EHBO-protocol toe en wacht niet op pijn.",
+      "id": 8,
+      "level": "Verdieping"
+    }
+  ]
+}
