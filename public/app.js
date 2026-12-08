@@ -442,6 +442,7 @@ function paintStudent() {
   if (!question) {
     app.innerHTML = `<section class="panel entry"><p class="eyebrow">${fmt(quiz.code)} · ${esc(current.alias)}</p>
     <h1>Alle antwoorden zijn ontvangen</h1>${studentScore(current.score)}
+    <p class="quiet">Elke juiste keuze levert één punt op. Een volledig juiste volgorde telt voor één punt.</p>
     <p>Laat deze pagina open voor de nabespreking.</p>${live}</section>`;
     return;
   }

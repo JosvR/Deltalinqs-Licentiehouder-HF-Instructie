@@ -31,8 +31,18 @@ function isCorrect(answer, question) {
 }
 
 function scoreFor(answers, questions) {
-  const total = questions.length;
-  const points = questions.filter(question => isCorrect(answers[question.id], question)).length;
+  let total = 0;
+  let points = 0;
+  for (const question of questions) {
+    const answer = answers[question.id];
+    if (question.type === 'multi') {
+      total += question.correct.length;
+      points += question.correct.filter(option => answer?.includes(option)).length;
+    } else {
+      total += 1;
+      if (isCorrect(answer, question)) points += 1;
+    }
+  }
   return { points, total, percent: points / total * 100 };
 }
 
