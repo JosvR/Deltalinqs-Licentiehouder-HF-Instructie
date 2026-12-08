@@ -3,6 +3,7 @@ import QRCode from 'qrcode/lib/browser.js';
 import quiz from './quiz.json';
 import previousQuestions from './questions-v1.json';
 import questionsV2 from './questions-v2.json';
+import questionsV3 from './questions-v3.json';
 
 const lifetime = 6 * 60 * 60 * 1000;
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -10,8 +11,8 @@ const error = (message, status) => json({ error: message }, status);
 const token = (bytes = 24) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)),
   byte => byte.toString(16).padStart(2, '0')).join('');
 
-const questionSets = { 1: previousQuestions, 2: questionsV2, 3: quiz.questions };
-const currentQuestionSet = 3;
+const questionSets = { 1: previousQuestions, 2: questionsV2, 3: questionsV3, 4: quiz.questions };
+const currentQuestionSet = 4;
 const forParticipants = questions => questions.map(({ id, type, prompt, options }) => ({ id, type, prompt, options }));
 const { code, name, summary, photoAlt, sources } = quiz;
 const publicQuiz = { code, name, summary, photoAlt, sources, total: quiz.questions.length };

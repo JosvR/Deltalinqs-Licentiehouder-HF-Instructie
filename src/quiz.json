@@ -24,7 +24,7 @@
   "questions": [
     {
       "type": "multi",
-      "prompt": "Welke eigenschappen en gevaren horen bij HF? Vink alle juiste uitspraken aan.",
+      "prompt": "Welke eigenschappen en gevaren horen bij HF? Vink alle juiste uitspraken aan. Vergelijk voor de dichtheid watervrije HF-damp en lucht bij 20 °C.",
       "options": [
         "De stof zelf is brandbaar.",
         "Kan met lucht een explosief mengsel vormen.",
@@ -32,15 +32,19 @@
         "Kan door inademing in je lichaam komen.",
         "Kan in gevaarlijke hoeveelheden via de huid worden opgenomen.",
         "Kan diepe brandwonden veroorzaken waarbij de pijn pas uren later begint.",
-        "Bindt aan hemoglobine, waardoor het bloed minder zuurstof naar de organen kan vervoeren."
+        "Bindt aan hemoglobine, waardoor het bloed minder zuurstof naar de organen kan vervoeren.",
+        "HF is bij 20 °C zwaarder dan lucht.",
+        "HF is bij 20 °C even zwaar als lucht.",
+        "HF is bij 20 °C lichter dan lucht."
       ],
       "correct": [
         2,
         3,
         4,
-        5
+        5,
+        7
       ],
-      "feedback": "HF kan scherp ruiken, maar geur is geen betrouwbare waarschuwing. HF kan via inademing en via de huid worden opgenomen. Huidcontact kan diepe brandwonden veroorzaken voordat je pijn voelt. HF is zelf onbrandbaar en vormt met lucht geen explosief mengsel. Bij contact met bepaalde metalen kan wel brandbaar waterstofgas ontstaan.",
+      "feedback": "HF kan scherp ruiken, maar geur is geen betrouwbare waarschuwing. HF kan via inademing en via de huid worden opgenomen. Huidcontact kan diepe brandwonden veroorzaken voordat je pijn voelt. HF is zelf onbrandbaar en vormt met lucht geen explosief mengsel. Bij contact met bepaalde metalen kan wel brandbaar waterstofgas ontstaan. Watervrije HF-damp is bij 20 °C zwaarder dan lucht (2,6 bij lucht = 1). De dampdichtheid hangt af van de temperatuur. Bij 65 °C is de waarde 0,7 en is de damp lichter dan lucht.",
       "id": 1,
       "level": "Basis"
     },
