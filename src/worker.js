@@ -126,7 +126,7 @@ export class ClassRoom extends DurableObject {
       return json({ alias }, 201);
     }
 
-    if (['results','review','close','qr'].includes(action)) {
+    if (['results','review','close','qr','keys'].includes(action)) {
       if (auth !== room.trainer) return error('Deze handeling is voor de trainer van deze sessie.', 403);
       if (action === 'close') {
         await this.ctx.storage.deleteAlarm();
@@ -134,6 +134,7 @@ export class ClassRoom extends DurableObject {
         return json({ closed: true });
       }
       if (action === 'qr') return json({ allowed: true });
+      if (action === 'keys') return json(Object.fromEntries(questions.map(q => [q.id, q.correct])));
       if (action === 'review') {
         const { phase, focus, reveal } = input ?? {};
         if (!['play','review'].includes(phase) || !Number.isInteger(focus) ||
@@ -172,7 +173,7 @@ export class ClassRoom extends DurableObject {
   }
 }
 
-const actions = { join: 'POST', state: 'GET', answer: 'POST', results: 'GET', review: 'POST', close: 'POST', qr: 'GET' };
+const actions = { join: 'POST', state: 'GET', answer: 'POST', results: 'GET', review: 'POST', close: 'POST', qr: 'GET', keys: 'GET' };
 const sendRoom = (env, room, action, input = null, auth = null) =>
   env.ROOMS.get(env.ROOMS.idFromName(room)).fetch('https://class.internal/action', {
     method: 'POST', body: JSON.stringify({ action, input, auth }),

@@ -18,6 +18,7 @@ const writeLocal = (key, value) => {
 };
 let quiz, trainer, student, current, draft = [], qrUrl, lastTrainerSignature = '';
 let timer, busy = false, syncing = false, chosenQuestion = 1;
+let trainerResults, trainerKeys, loadingKeys = false;
 
 async function request(path, { method = 'GET', body, token, blob = false } = {}) {
   const headers = {};
@@ -130,6 +131,8 @@ function releaseTrainer(message) {
   qrUrl = undefined;
   trainer = undefined;
   lastTrainerSignature = '';
+  trainerResults = trainerKeys = undefined;
+  loadingKeys = false;
   if (dialog.open) dialog.close();
   trainerStart(message);
 }
@@ -178,6 +181,7 @@ async function syncTrainer() {
   try {
     const data = await trainerCall('results');
     if (trainer !== active) return;
+    trainerResults = data;
     const signature = JSON.stringify(data);
     if (signature !== lastTrainerSignature) {
       lastTrainerSignature = signature;
@@ -197,15 +201,23 @@ const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const choiceText = indices => indices.map(index => letters[index]).join(' · ');
 const typeLabel = type => ({ single: 'Kies één antwoord', multi: 'Meerdere antwoorden mogelijk', order: 'Tik de stappen in de juiste volgorde' })[type];
 
+function correctOptions(question) {
+  const correct = trainerKeys?.[question.id] ?? question.correct;
+  return question.type === 'order' ? correct?.slice(0, 1) : correct;
+}
+
 function questionOverview(data, selected, reviewing) {
   return `<div class="table-wrap" tabindex="0" role="region" aria-label="Overzicht van alle vragen">
     <table class="question-overview">
       <thead><tr>${reviewing ? '' : '<th scope="col">Selectie</th>'}<th scope="col">Vraag</th>
-        <th scope="col">Beantwoord</th><th scope="col">Antwoordverdeling</th></tr></thead>
+        <th scope="col">Beantwoord</th><th scope="col"><div class="distribution-header">
+          <button id="toggle-answers" class="secondary" type="button" ${loadingKeys ? 'disabled' : ''}>
+            ${trainerKeys ? 'Verberg goede antwoorden' : 'Toon goede antwoorden'}</button>
+          <span>Antwoordverdeling</span></div></th></tr></thead>
       <tbody>${data.questions.map(q => {
         const checked = selected.includes(q.id);
         const active = q.id === chosenQuestion;
-        const highlights = q.type === 'order' ? q.correct?.slice(0, 1) : q.correct;
+        const highlights = correctOptions(q);
         return `<tr class="${active ? 'active-question' : ''}">
           ${reviewing ? '' : `<td><input id="select-q-${q.id}" type="checkbox" data-select-question="${q.id}"
             aria-label="Vraag ${q.id} selecteren voor nabespreking" ${checked ? 'checked' : ''}></td>`}
@@ -214,7 +226,7 @@ function questionOverview(data, selected, reviewing) {
             <small class="quiet">${esc(q.level)}</small></th>
           <td class="answered-count">${q.answered} / ${data.learners.length}</td>
           <td><div class="answer-counts">${q.counts.map((count, i) =>
-            `<span class="answer-count ${highlights?.includes(i) ? 'correct' : ''}" aria-label="Optie ${letters[i]}, ${count} keer gekozen">${letters[i]} <b>${count}</b></span>`).join('')}</div>
+            `<span class="answer-count ${highlights?.includes(i) ? 'correct' : ''}" aria-label="Optie ${letters[i]}, ${count} keer gekozen${highlights?.includes(i) ? ', juist' : ''}">${letters[i]} <b>${count}</b></span>`).join('')}</div>
             ${q.type === 'order' ? '<small class="quiet">Eerst gekozen stap</small>' : ''}</td>
         </tr>`;
       }).join('')}</tbody>
@@ -248,12 +260,12 @@ function paintResults(data) {
     : selected;
   const currentIndex = reviewOrder.indexOf(data.focus);
   const question = data.questions.find(q => q.id === chosenQuestion) ?? data.questions[0];
-  const highlights = question.type === 'order' ? question.correct?.slice(0, 1) : question.correct;
+  const highlights = correctOptions(question);
   const finished = data.learners.filter(person => person.answered === quiz.total).length;
   area.innerHTML = `<div class="numbers"><p><strong>${data.learners.length}</strong> aangemeld</p>
   <p><strong>${finished}</strong> klaar</p><p><strong>${data.learners.length - finished}</strong> bezig</p></div>
   <h3>Alle vragen</h3>
-  <p class="quiet">${reviewing ? 'Nabespreking actief. De telefoons volgen deze vraag.' : 'Deelnemers werken op eigen tempo. Juiste antwoorden en scores zijn verborgen.'}</p>
+  <p class="quiet">${reviewing ? 'Nabespreking actief. De telefoons volgen deze vraag.' : trainerKeys ? 'Deelnemers werken op eigen tempo. De groene randen zijn alleen hier zichtbaar.' : 'Deelnemers werken op eigen tempo. Juiste antwoorden en scores zijn verborgen.'}</p>
   ${questionOverview(data, reviewing ? reviewOrder : selected, reviewing)}
   ${reviewing ? `<div class="toolbar review-toolbar">
     <button id="previous-review" class="secondary" ${currentIndex <= 0 ? 'disabled' : ''}>Vorige vraag</button>
@@ -310,12 +322,38 @@ function paintResults(data) {
       }
     });
   }
+  listen('#toggle-answers', 'click', () => toggleTrainerAnswers());
   listen('#toggle-selection', 'click', () => select(selected.length ? [] : allQuestions));
   listen('#start-review', 'click', () => review('review', selected[0]));
   listen('#previous-review', 'click', () => review('review', reviewOrder[currentIndex - 1]));
   listen('#next-review', 'click', () => review('review', reviewOrder[currentIndex + 1]));
   listen('#reveal', 'click', () => review('review', data.focus, !data.reveal));
   listen('#resume', 'click', () => review('play', data.focus));
+}
+
+async function toggleTrainerAnswers() {
+  if (loadingKeys || !trainerResults) return;
+  if (trainerKeys) {
+    trainerKeys = undefined;
+    paintResults(trainerResults);
+    return;
+  }
+  const session = trainer;
+  loadingKeys = true;
+  const button = document.getElementById('toggle-answers');
+  if (button) button.disabled = true;
+  try {
+    const keys = await trainerCall('keys');
+    if (trainer === session) trainerKeys = keys;
+  } catch (reason) {
+    if (trainer === session) notice(reason.message, true);
+  } finally {
+    if (trainer === session) {
+      loadingKeys = false;
+      paintResults(trainerResults);
+      document.getElementById('toggle-answers')?.focus({ preventScroll: true });
+    }
+  }
 }
 
 function joinView(message = '') {
