@@ -18,7 +18,7 @@ const writeLocal = (key, value) => {
 };
 let quiz, trainer, student, current, draft = [], qrUrl, lastTrainerSignature = '';
 let timer, busy = false, syncing = false, chosenQuestion = 1;
-let trainerResults, trainerKeys, loadingKeys = false;
+let trainerResults, trainerKeys, loadingKeys = false, showKnowledge = false;
 
 async function request(path, { method = 'GET', body, token, blob = false } = {}) {
   const headers = {};
@@ -132,7 +132,7 @@ function releaseTrainer(message) {
   trainer = undefined;
   lastTrainerSignature = '';
   trainerResults = trainerKeys = undefined;
-  loadingKeys = false;
+  loadingKeys = showKnowledge = false;
   if (dialog.open) dialog.close();
   trainerStart(message);
 }
@@ -209,22 +209,18 @@ function correctOptions(question) {
 const scorePercent = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
 const scoreText = score => `${score.points} / ${score.total} (${scorePercent.format(score.percent)}%)`;
 
-function knowledgeStatus(question, total) {
-  const mistakes = question.answered - question.correctCount;
-  if (!question.answered) return '<span class="quiet">Nog geen antwoorden</span>';
-  if (mistakes) return `<span class="knowledge-label needs-review">Bespreken · ${mistakes} fout</span>`;
-  if (question.answered < total) return '<span class="quiet">Tot nu toe allemaal goed</span>';
-  return '<span class="knowledge-label mastered">Iedereen goed</span>';
-}
-
-function questionOverview(data, selected, reviewing) {
+function questionOverview(data, selected, reviewing, knowledgeReady) {
   return `<div class="table-wrap" tabindex="0" role="region" aria-label="Overzicht van alle vragen">
     <table class="question-overview">
       <thead><tr>${reviewing ? '' : '<th scope="col">Selectie</th>'}<th scope="col">Vraag</th>
         <th scope="col">Beantwoord</th><th scope="col"><div class="distribution-header">
           <button id="toggle-answers" class="secondary" type="button" ${loadingKeys ? 'disabled' : ''}>
             ${trainerKeys ? 'Verberg goede antwoorden' : 'Toon goede antwoorden'}</button>
-          <span>Antwoordverdeling</span></div></th><th scope="col">Kennisbeeld</th></tr></thead>
+          <span>Antwoordverdeling</span></div></th><th scope="col">
+          <div class="distribution-header"><button id="toggle-knowledge" class="secondary" type="button" aria-pressed="${showKnowledge}"
+            ${knowledgeReady ? '' : 'disabled aria-describedby="knowledge-hint"'}>Kennisbeeld</button>
+            ${knowledgeReady ? '' : '<small id="knowledge-hint" class="quiet">Zodra iedereen klaar is</small>'}</div>
+        </th></tr></thead>
       <tbody>${data.questions.map(q => {
         const checked = selected.includes(q.id);
         const active = q.id === chosenQuestion;
@@ -239,7 +235,7 @@ function questionOverview(data, selected, reviewing) {
           <td><div class="answer-counts">${q.counts.map((count, i) =>
             `<span class="answer-count ${highlights?.includes(i) ? 'correct' : ''}" aria-label="Optie ${letters[i]}, ${count} keer gekozen${highlights?.includes(i) ? ', juist' : ''}">${letters[i]} <b>${count}</b></span>`).join('')}</div>
             ${q.type === 'order' ? '<small class="quiet">Eerst gekozen stap</small>' : ''}</td>
-          <td>${knowledgeStatus(q, data.learners.length)}</td>
+          <td>${showKnowledge ? `<span class="knowledge-count">${q.correctCount} juist · ${q.answered - q.correctCount} onjuist</span>` : ''}</td>
         </tr>`;
       }).join('')}</tbody>
     </table></div>`;
@@ -247,7 +243,7 @@ function questionOverview(data, selected, reviewing) {
 
 function learnerOverview(data) {
   if (!data.learners.length) return '<p class="quiet">Er hebben nog geen deelnemers meegedaan.</p>';
-  return `<p class="quiet">✓ goed · ✗ fout · – nog open. Een pijl geeft de gekozen volgorde aan. Lopende scores zijn voorlopig.</p>
+  return `<p class="quiet">✓ juist · ✗ onjuist · – nog open. Een pijl geeft de gekozen volgorde aan. Lopende scores zijn voorlopig.</p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Voortgang en antwoorden per deelnemer">
     <table class="learner-overview"><thead><tr><th scope="col">Deelnemer</th><th scope="col">Voortgang</th><th scope="col">Score</th>
       ${data.questions.map(q => `<th scope="col" title="${esc(q.prompt)}">V${q.id}</th>`).join('')}</tr></thead>
@@ -258,8 +254,8 @@ function learnerOverview(data) {
         ${data.questions.map(q => {
           const choice = q.answers[i];
           if (!choice?.answer) return '<td aria-label="Nog open">–</td>';
-          const label = choice.right ? 'Goed' : 'Fout';
-          return `<td><span class="answer-mark ${choice.right ? 'mastered' : 'needs-review'}" role="img" aria-label="${label}">${choice.right ? '✓' : '✗'}</span>
+          const label = choice.right ? 'Juist' : 'Onjuist';
+          return `<td><span class="answer-mark" role="img" aria-label="${label}">${choice.right ? '✓' : '✗'}</span>
             ${choice.answer.map(index => letters[index]).join(q.type === 'order' ? ' → ' : ' · ')}</td>`;
         }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
@@ -279,11 +275,13 @@ function paintResults(data) {
   const question = data.questions.find(q => q.id === chosenQuestion) ?? data.questions[0];
   const highlights = correctOptions(question);
   const finished = data.learners.filter(person => person.answered === quiz.total).length;
+  const knowledgeReady = finished > 0 && finished === data.learners.length;
+  if (!knowledgeReady) showKnowledge = false;
   area.innerHTML = `<div class="numbers"><p><strong>${data.learners.length}</strong> aangemeld</p>
   <p><strong>${finished}</strong> klaar</p><p><strong>${data.learners.length - finished}</strong> bezig</p></div>
   <h3>Alle vragen</h3>
   <p class="quiet">${reviewing ? 'Nabespreking actief. De telefoons volgen deze vraag.' : trainerKeys ? 'Deelnemers werken op eigen tempo. De groene randen zijn alleen hier zichtbaar.' : 'Deelnemers werken op eigen tempo. De juiste antwoorden zijn verborgen.'}</p>
-  ${questionOverview(data, reviewing ? reviewOrder : selected, reviewing)}
+  ${questionOverview(data, reviewing ? reviewOrder : selected, reviewing, knowledgeReady)}
   ${reviewing ? `<div class="toolbar review-toolbar">
     <button id="previous-review" class="secondary" ${currentIndex <= 0 ? 'disabled' : ''}>Vorige vraag</button>
     <span class="quiet">Vraag ${currentIndex + 1} van ${reviewOrder.length} geselecteerd</span>
@@ -298,7 +296,7 @@ function paintResults(data) {
   ${learnerOverview(data)}</details>
   <section class="question-detail" aria-labelledby="shown-question">
   <h3 id="shown-question">Vraag ${question.id}. ${esc(question.prompt)}</h3>
-  <p class="quiet">${question.answered} / ${data.learners.length} beantwoord${question.type === 'order' ? ' · Verdeling van de eerste stap' : ''}${question.correctCount === undefined || !question.answered ? '' : ` · ${Math.round(question.correctCount / question.answered * 100)}% goed (${question.correctCount} / ${question.answered})`}</p>
+  <p class="quiet">${question.answered} / ${data.learners.length} beantwoord${question.type === 'order' ? ' · Verdeling van de eerste stap' : ''}${(showKnowledge || data.reveal) && question.answered ? ` · ${question.correctCount} juist · ${question.answered - question.correctCount} onjuist` : ''}</p>
   <ul class="distribution">${question.options.map((option, i) => `<li class="${highlights?.includes(i) ? 'correct' : ''}"><span class="letter">${letters[i]}</span>
   <span>${esc(option)}</span><strong aria-label="${question.counts[i]} keer gekozen">${question.counts[i]}</strong></li>`).join('')}</ul>
   ${question.feedback ? `<div class="feedback"><strong>Goed antwoord: ${choiceText(question.correct)}</strong><p>${esc(question.feedback)}</p></div>` : ''}
@@ -339,6 +337,11 @@ function paintResults(data) {
       }
     });
   }
+  listen('#toggle-knowledge', 'click', () => {
+    if (!knowledgeReady) return;
+    showKnowledge = !showKnowledge;
+    paintResults(data);
+  });
   listen('#toggle-answers', 'click', () => toggleTrainerAnswers());
   listen('#toggle-selection', 'click', () => select(selected.length ? [] : allQuestions));
   listen('#start-review', 'click', () => review('review', selected[0]));
