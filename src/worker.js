@@ -30,6 +30,12 @@ function isCorrect(answer, question) {
   return JSON.stringify(answer) === JSON.stringify(asAnswers(question.correct, question));
 }
 
+function scoreFor(answers, questions) {
+  const total = questions.length;
+  const points = questions.filter(question => isCorrect(answers[question.id], question)).length;
+  return { points, total, percent: points / total * 100 };
+}
+
 async function bodyOf(request) {
   if (!request.headers.get('content-type')?.startsWith('application/json')) return null;
   const reader = request.body?.getReader();
@@ -56,23 +62,26 @@ async function bodyOf(request) {
 }
 
 function trainerView(room, students, questions) {
-  const submitted = students.map(row => ({ alias: row.alias, answers: JSON.parse(row.answers) }));
+  const submitted = students.map(row => ({ alias: row.alias, firstName: row.first_name, answers: JSON.parse(row.answers) }));
   return {
     phase: room.phase, focus: room.focus, reveal: Boolean(room.reveal), expires: room.expires,
-    learners: submitted.map(student => ({ alias: student.alias, answered: Object.keys(student.answers).length })),
+    learners: submitted.map(student => ({
+      alias: student.alias, firstName: student.firstName, answered: Object.keys(student.answers).length,
+      score: scoreFor(student.answers, questions),
+    })),
     questions: questions.map(question => {
-      const answers = submitted.map(student => ({
-        alias: student.alias, answer: student.answers[question.id] ?? null,
-      }));
+      const answers = submitted.map(student => {
+        const answer = student.answers[question.id] ?? null;
+        return { alias: student.alias, answer, right: answer === null ? null : isCorrect(answer, question) };
+      });
       const answered = answers.filter(item => item.answer !== null);
       const counts = question.options.map((_, index) =>
         answered.filter(({ answer }) => question.type === 'order' ? answer[0] === index : answer.includes(index)).length);
       return {
         id: question.id, prompt: question.prompt, type: question.type, level: question.level, options: question.options,
-        answered: answered.length, counts, answers,
+        answered: answered.length, correctCount: answered.filter(item => item.right).length, counts, answers,
         ...(room.reveal && room.focus === question.id
-          ? { correct: question.correct, feedback: question.feedback,
-              correctCount: answered.filter(item => isCorrect(item.answer, question)).length }
+          ? { correct: question.correct, feedback: question.feedback }
           : {}),
       };
     }),
@@ -88,11 +97,14 @@ export class ClassRoom extends DurableObject {
       phase TEXT NOT NULL DEFAULT 'play', focus INTEGER NOT NULL DEFAULT 1, reveal INTEGER NOT NULL DEFAULT 0
     ); CREATE TABLE IF NOT EXISTS learners (
       id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL UNIQUE,
-      alias TEXT NOT NULL, answers TEXT NOT NULL DEFAULT '{}'
+      alias TEXT NOT NULL, answers TEXT NOT NULL DEFAULT '{}', first_name TEXT NOT NULL DEFAULT ''
     );`);
     // Sessions started before this release keep their original questions and answer indices.
     if (!this.sql.exec('PRAGMA table_info(room)').toArray().some(column => column.name === 'question_set')) {
       this.sql.exec('ALTER TABLE room ADD COLUMN question_set INTEGER NOT NULL DEFAULT 1');
+    }
+    if (!this.sql.exec('PRAGMA table_info(learners)').toArray().some(column => column.name === 'first_name')) {
+      this.sql.exec("ALTER TABLE learners ADD COLUMN first_name TEXT NOT NULL DEFAULT ''");
     }
   }
 
@@ -122,7 +134,8 @@ export class ClassRoom extends DurableObject {
       const size = this.sql.exec('SELECT COUNT(*) AS n FROM learners').one().n;
       if (size >= 100) return error('Deze sessie is vol.', 409);
       const alias = `Deelnemer ${String(size + 1).padStart(2, '0')}`;
-      this.sql.exec('INSERT INTO learners (token, alias) VALUES (?, ?)', input.token, alias);
+      const firstName = typeof input.firstName === 'string' ? input.firstName.trim().replace(/\s+/gu, ' ').slice(0, 40) : '';
+      this.sql.exec('INSERT INTO learners (token, alias, first_name) VALUES (?, ?, ?)', input.token, alias, firstName);
       return json({ alias }, 201);
     }
 
@@ -142,7 +155,7 @@ export class ClassRoom extends DurableObject {
         this.sql.exec('UPDATE room SET phase=?, focus=?, reveal=? WHERE id=1', phase, focus, Number(phase === 'review' && reveal));
         return json({ updated: true });
       }
-      return json(trainerView(room, this.sql.exec('SELECT alias, answers FROM learners ORDER BY id').toArray(), questions));
+      return json(trainerView(room, this.sql.exec('SELECT alias, first_name, answers FROM learners ORDER BY id').toArray(), questions));
     }
 
     const student = typeof auth === 'string'
@@ -168,6 +181,7 @@ export class ClassRoom extends DurableObject {
     return json({
       phase: room.phase, focus: room.focus, alias: student.alias, answers,
       questions: forParticipants(questions),
+      ...(Object.keys(answers).length === questions.length ? { score: scoreFor(answers, questions) } : {}),
       ...(room.phase === 'review' && room.reveal ? { correct: question.correct, feedback: question.feedback } : {}),
     });
   }

@@ -92,7 +92,7 @@ function trainerStart(message = '') {
   app.innerHTML = hero(`Trainer · <span>${fmt(quiz.code)}</span>`,
     `Start de voorkennischeck voor ${esc(quiz.name.toLowerCase())} en toon de QR-code aan de groep.`, '') +
     `<section class="panel entry"><h2>Nieuwe groepssessie</h2>
-      <p>Deelnemers krijgen een nummer. Antwoorden worden per sessie opgeslagen en verdwijnen bij afsluiten of na zes uur.</p>
+      <p>Deelnemers krijgen een nummer en kunnen hun voornaam invullen. Namen en antwoorden verdwijnen bij afsluiten of na zes uur.</p>
       <div class="inline"><button id="start-session" class="primary">Start groepssessie</button>${homeLink}</div>${live}</section>`;
   if (message) notice(message);
   listen('#start-session', 'click', async event => {
@@ -206,6 +206,17 @@ function correctOptions(question) {
   return question.type === 'order' ? correct?.slice(0, 1) : correct;
 }
 
+const scorePercent = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
+const scoreText = score => `${score.points} / ${score.total} (${scorePercent.format(score.percent)}%)`;
+
+function knowledgeStatus(question, total) {
+  const mistakes = question.answered - question.correctCount;
+  if (!question.answered) return '<span class="quiet">Nog geen antwoorden</span>';
+  if (mistakes) return `<span class="knowledge-label needs-review">Bespreken · ${mistakes} fout</span>`;
+  if (question.answered < total) return '<span class="quiet">Tot nu toe allemaal goed</span>';
+  return '<span class="knowledge-label mastered">Iedereen goed</span>';
+}
+
 function questionOverview(data, selected, reviewing) {
   return `<div class="table-wrap" tabindex="0" role="region" aria-label="Overzicht van alle vragen">
     <table class="question-overview">
@@ -213,7 +224,7 @@ function questionOverview(data, selected, reviewing) {
         <th scope="col">Beantwoord</th><th scope="col"><div class="distribution-header">
           <button id="toggle-answers" class="secondary" type="button" ${loadingKeys ? 'disabled' : ''}>
             ${trainerKeys ? 'Verberg goede antwoorden' : 'Toon goede antwoorden'}</button>
-          <span>Antwoordverdeling</span></div></th></tr></thead>
+          <span>Antwoordverdeling</span></div></th><th scope="col">Kennisbeeld</th></tr></thead>
       <tbody>${data.questions.map(q => {
         const checked = selected.includes(q.id);
         const active = q.id === chosenQuestion;
@@ -228,6 +239,7 @@ function questionOverview(data, selected, reviewing) {
           <td><div class="answer-counts">${q.counts.map((count, i) =>
             `<span class="answer-count ${highlights?.includes(i) ? 'correct' : ''}" aria-label="Optie ${letters[i]}, ${count} keer gekozen${highlights?.includes(i) ? ', juist' : ''}">${letters[i]} <b>${count}</b></span>`).join('')}</div>
             ${q.type === 'order' ? '<small class="quiet">Eerst gekozen stap</small>' : ''}</td>
+          <td>${knowledgeStatus(q, data.learners.length)}</td>
         </tr>`;
       }).join('')}</tbody>
     </table></div>`;
@@ -235,15 +247,20 @@ function questionOverview(data, selected, reviewing) {
 
 function learnerOverview(data) {
   if (!data.learners.length) return '<p class="quiet">Er hebben nog geen deelnemers meegedaan.</p>';
-  return `<p class="quiet">Bij meerdere keuzes staan de letters naast elkaar. Een pijl geeft de gekozen volgorde aan.</p>
+  return `<p class="quiet">✓ goed · ✗ fout · – nog open. Een pijl geeft de gekozen volgorde aan. Lopende scores zijn voorlopig.</p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Voortgang en antwoorden per deelnemer">
-    <table class="learner-overview"><thead><tr><th scope="col">Deelnemer</th><th scope="col">Voortgang</th>
+    <table class="learner-overview"><thead><tr><th scope="col">Deelnemer</th><th scope="col">Voortgang</th><th scope="col">Score</th>
       ${data.questions.map(q => `<th scope="col" title="${esc(q.prompt)}">V${q.id}</th>`).join('')}</tr></thead>
-      <tbody>${data.learners.map((person, i) => `<tr><th scope="row">${esc(person.alias)}</th><td>${person.answered} / ${quiz.total}</td>
+      <tbody>${data.learners.map((person, i) => `<tr>
+        <th scope="row">${person.firstName ? `${esc(person.firstName)} <small class="quiet">${esc(person.alias)}</small>` : esc(person.alias)}</th>
+        <td>${person.answered} / ${quiz.total}</td>
+        <td>${person.score ? esc(scoreText(person.score)) : '–'}</td>
         ${data.questions.map(q => {
-          const answer = q.answers[i]?.answer;
-          if (!answer) return '<td>–</td>';
-          return `<td>${answer.map(index => letters[index]).join(q.type === 'order' ? ' → ' : ' · ')}</td>`;
+          const choice = q.answers[i];
+          if (!choice?.answer) return '<td aria-label="Nog open">–</td>';
+          const label = choice.right ? 'Goed' : 'Fout';
+          return `<td><span class="answer-mark ${choice.right ? 'mastered' : 'needs-review'}" role="img" aria-label="${label}">${choice.right ? '✓' : '✗'}</span>
+            ${choice.answer.map(index => letters[index]).join(q.type === 'order' ? ' → ' : ' · ')}</td>`;
         }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -265,7 +282,7 @@ function paintResults(data) {
   area.innerHTML = `<div class="numbers"><p><strong>${data.learners.length}</strong> aangemeld</p>
   <p><strong>${finished}</strong> klaar</p><p><strong>${data.learners.length - finished}</strong> bezig</p></div>
   <h3>Alle vragen</h3>
-  <p class="quiet">${reviewing ? 'Nabespreking actief. De telefoons volgen deze vraag.' : trainerKeys ? 'Deelnemers werken op eigen tempo. De groene randen zijn alleen hier zichtbaar.' : 'Deelnemers werken op eigen tempo. Juiste antwoorden en scores zijn verborgen.'}</p>
+  <p class="quiet">${reviewing ? 'Nabespreking actief. De telefoons volgen deze vraag.' : trainerKeys ? 'Deelnemers werken op eigen tempo. De groene randen zijn alleen hier zichtbaar.' : 'Deelnemers werken op eigen tempo. De juiste antwoorden zijn verborgen.'}</p>
   ${questionOverview(data, reviewing ? reviewOrder : selected, reviewing)}
   ${reviewing ? `<div class="toolbar review-toolbar">
     <button id="previous-review" class="secondary" ${currentIndex <= 0 ? 'disabled' : ''}>Vorige vraag</button>
@@ -359,6 +376,9 @@ async function toggleTrainerAnswers() {
 function joinView(message = '') {
   app.innerHTML = hero(`Meedoen met <span>${fmt(quiz.code)}</span>`, esc(quiz.name), '') +
     `<section class="panel entry"><h2>Sessie ${esc(roomCode ?? '')}</h2><p>Je krijgt een deelnemersnummer. Beantwoord de acht vragen op je eigen tempo.</p>
+    <div class="learner-name"><label for="first-name">Voornaam (optioneel)</label>
+      <input id="first-name" name="given-name" autocomplete="given-name" maxlength="40" aria-describedby="first-name-hint">
+      <p class="quiet" id="first-name-hint">Laat dit veld leeg als je alleen je deelnemersnummer wilt gebruiken. Je trainer ziet je ingevulde voornaam bij je score.</p></div>
     <button id="join" class="primary">Meedoen</button>${live}${homeLink}</section>`;
   if (message) notice(message, true);
   listen('#join', 'click', async event => {
@@ -368,7 +388,7 @@ function joinView(message = '') {
     if (!student) student = createToken();
     writeLocal(studentStorage(), student);
     try {
-      await studentCall('join', { method: 'POST', body: { token: student } });
+      await studentCall('join', { method: 'POST', body: { token: student, firstName: document.querySelector('#first-name').value.trim() } });
       const data = await studentCall('state');
       setStudent(data);
       launchPoll(syncStudent);
@@ -382,9 +402,10 @@ function setStudent(data) {
   const reviewChanged = data.phase === 'review' && (
     current?.focus !== data.focus || JSON.stringify(current?.correct) !== JSON.stringify(data.correct)
   );
+  const scoreChanged = current?.score?.points !== data.score?.points;
   current = data;
   if (stage !== before) draft = [];
-  if (stage !== before || reviewChanged) {
+  if (stage !== before || reviewChanged || scoreChanged) {
     paintStudent();
     focusMain();
   } else notice('');
@@ -406,21 +427,27 @@ async function syncStudent() {
   } finally { syncing = false; }
 }
 
+function studentScore(score) {
+  return score ? `<div class="student-score"><p>Jouw score</p><strong>${score.points} van ${score.total} punten</strong>
+    <span>${scorePercent.format(score.percent)}%</span></div>` : '';
+}
+
 function paintStudent() {
   const completed = Object.keys(current.answers).length;
   const review = current.phase === 'review';
   const question = current.questions[review ? current.focus - 1 : completed];
   if (!question) {
     app.innerHTML = `<section class="panel entry"><p class="eyebrow">${fmt(quiz.code)} · ${esc(current.alias)}</p>
-    <h1>Alle antwoorden zijn ontvangen</h1><p>Je hebt ${quiz.total} van de ${quiz.total} vragen beantwoord. Laat deze pagina open voor de nabespreking.</p>${live}</section>`;
+    <h1>Alle antwoorden zijn ontvangen</h1>${studentScore(current.score)}
+    <p>Laat deze pagina open voor de nabespreking.</p>${live}</section>`;
     return;
   }
   app.innerHTML = `<section class="panel quiz"><div class="progress-label"><span>${fmt(quiz.code)} · ${esc(current.alias)}</span>
     <span>${review ? 'Nabespreking' : `Vraag ${question.id} van ${quiz.total}`}</span></div>
     <progress max="${quiz.total}" value="${review ? question.id : completed}" aria-label="Voortgang"></progress>
     <h1>${esc(question.prompt)}</h1><p class="quiet">${review ? `Vraag ${question.id} · De trainer bepaalt wanneer het antwoord zichtbaar wordt.` : typeLabel(question.type)}</p>
-    <div id="answers"></div>
-    ${review ? '' : '<div class="question-actions"><button id="reset" class="secondary">Wis keuze</button><button id="save" class="primary">Antwoord opslaan</button></div>'}
+    ${review ? studentScore(current.score) : ''}<div id="answers"></div>
+    ${review ? '' : `<div class="question-actions"><button id="reset" class="secondary">Wis keuze</button><button id="save" class="primary">${completed === current.questions.length - 1 ? 'Afronden en score bekijken' : 'Antwoord opslaan'}</button></div>`}
     ${live}</section>`;
   paintOptions(question, review);
   if (review) {
@@ -443,7 +470,7 @@ function paintStudent() {
       await studentCall('answer', { method: 'POST', body: { id: question.id, answer: submitted } });
       const data = await studentCall('state');
       setStudent(data);
-      if (data.phase === 'play') notice('Vorige antwoord ontvangen door de trainer.');
+      if (data.phase === 'play' && !data.score) notice('Vorige antwoord ontvangen door de trainer.');
     } catch (reason) {
       notice(reason.message, true);
       paintOptions(question, false);

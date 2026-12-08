@@ -22,12 +22,12 @@ Kopieer bij de Worker **Domains & Routes** de productie-URL. Voeg `/trainer` toe
 ## Gebruik in de training
 
 1. Open de trainerlink en klik op **Start groepssessie**. Iedereen met de trainerlink kan een eigen sessie starten.
-2. Toon de vierkante QR of klik **QR-code vergroten**. Deelnemers scannen de QR of openen de startpagina en vullen de sessiecode in. Ze krijgen automatisch een nummer.
+2. Toon de vierkante QR of klik **QR-code vergroten**. Deelnemers scannen de QR of openen de startpagina en vullen de sessiecode in. Ze krijgen automatisch een nummer en kunnen optioneel een voornaam invullen.
 3. Bekijk in **Alle vragen** de aantallen beantwoord en de verdeling per keuze. Klik op een vraag voor de details. Open **Voortgang en antwoorden per deelnemer** voor alle keuzes per deelnemersnummer. Bij een volgordevraag telt de verdeling alleen de eerst gekozen stap.
 4. Vink aan welke vragen je wilt bespreken en klik op **Start nabespreking**. De telefoons volgen de vragen die je doorloopt. Met **Toon goed antwoord** toon je de juiste keuze en uitleg. Bij een andere vraag is deze weer verborgen. **Verder oefenen** zet de sessie terug in invulstand.
 5. Kies na afloop **Sessie afsluiten en wissen**. Sessiegegevens worden ook automatisch gewist na zes uur.
 
-Open de trainerweergave bij een onbedoelde refresh op hetzelfde apparaat en in dezelfde browser om verder te gaan. Antwoorden tellen mee zodra de server ze heeft ontvangen. De apps vragen geen deelnemersnamen of e-mailadressen. Het beheer en de resultaten van een sessie zijn gekoppeld aan de browser die de sessie heeft gestart. Deel de deelnemerslink of QR met de groep.
+Open de trainerweergave bij een onbedoelde refresh op hetzelfde apparaat en in dezelfde browser om verder te gaan. Antwoorden tellen mee zodra de server ze heeft ontvangen. Na afronding zien deelnemers hun score: één punt per volledig juiste vraag. Bij meerdere juiste keuzes of een volgordevraag moet het hele antwoord kloppen. De trainer ziet punten, percentages en per vraag waar fouten zijn gemaakt. De app vraagt geen e-mailadres. Het beheer en de resultaten van een sessie zijn gekoppeld aan de browser die de sessie heeft gestart. Deel de deelnemerslink of QR met de groep.
 
 ## Lokaal controleren
 
